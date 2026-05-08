@@ -1,249 +1,330 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>숙제 앱</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고등학교 입시 정보 포털</title>
+    <style>
+        /* ================= 디자인 설정 (CSS) ================= */
+        :root {
+            --primary-color: #4A90E2;
+            --bg-color: #F5F7FA;
+            --text-color: #333;
+            --card-bg: #FFFFFF;
+            --border-radius: 12px;
+        }
 
-<style>
-body {
-  font-family: sans-serif;
-  background: #f0f2f5;
-  max-width: 500px;
-  margin: 40px auto;
-}
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
 
-.container {
-  background: white;
-  padding: 20px;
-  border-radius: 15px;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-}
+        header {
+            width: 100%;
+            background-color: var(--card-bg);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 30px;
+        }
 
-input, button, select {
-  width: 100%;
-  padding: 10px;
-  margin: 5px 0;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-}
+        h1 { margin: 0; color: var(--primary-color); font-size: 24px; }
+        
+        .container {
+            width: 90%;
+            max-width: 800px;
+        }
 
-button {
-  background: #4CAF50;
-  color: white;
-  border: none;
-  cursor: pointer;
-}
+        /* 버튼 디자인 */
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
 
-.hidden { display: none; }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: var(--border-radius);
+            background-color: #E2E8F0;
+            color: var(--text-color);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
 
-li {
-  list-style: none;
-  background: #f9f9f9;
-  margin: 8px 0;
-  padding: 10px;
-  border-radius: 10px;
-}
+        button:hover { background-color: #CBD5E1; }
+        button.active { background-color: var(--primary-color); color: white; }
 
-.tag {
-  font-size: 12px;
-  color: gray;
-}
-</style>
+        .admin-btn {
+            background-color: #EF4444; color: white; padding: 8px 16px; font-size: 14px;
+        }
+        .admin-btn:hover { background-color: #DC2626; }
+
+        /* 학교 정보 카드 디자인 */
+        .school-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .school-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .school-card h3 { margin: 0 0 10px 0; font-size: 20px; }
+        .school-card p { margin: 5px 0; line-height: 1.5; color: #555; }
+        .badge {
+            display: inline-block;
+            background-color: #FEF3C7; color: #D97706;
+            padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* 관리자 전용 폼 디자인 */
+        #adminForm {
+            display: none;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-top: 20px;
+            border: 2px dashed var(--primary-color);
+        }
+        
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .admin-header h3 { margin: 0; }
+        
+        .pw-change-btn {
+            background-color: #F59E0B;
+            color: white;
+            padding: 6px 12px;
+            font-size: 13px;
+            width: auto;
+        }
+        .pw-change-btn:hover { background-color: #D97706; }
+
+        #adminForm input, #adminForm textarea {
+            width: 100%; padding: 10px; margin-bottom: 10px;
+            border: 1px solid #CCC; border-radius: 8px; box-sizing: border-box;
+        }
+        .submit-btn { width: 100%; background-color: var(--primary-color); color: white; }
+    </style>
 </head>
-
 <body>
-<div class="container">
 
-<!-- 관리자 생성 -->
-<div id="setup">
-  <h3>관리자 생성</h3>
-  <input id="adminId" placeholder="아이디">
-  <input id="adminPw" type="password" placeholder="비밀번호">
-  <button onclick="setAdmin()">생성</button>
-</div>
+    <header>
+        <h1>🎓 고등학교 입시 정보 포털</h1>
+        <button id="loginBtn" class="admin-btn" onclick="toggleLogin()">관리자 로그인</button>
+    </header>
 
-<!-- 로그인 -->
-<div id="login" class="hidden">
-  <h3>로그인</h3>
-  <input id="id" placeholder="아이디">
-  <input id="pw" type="password" placeholder="비밀번호">
-  <button onclick="login()">로그인</button>
-</div>
+    <div class="container">
+        <div id="mainCategories" class="btn-group"></div>
+        
+        <div id="subCategories" class="btn-group"></div>
 
-<!-- 관리자 -->
-<div id="adminPage" class="hidden">
-  <h3>관리자 페이지</h3>
+        <div id="schoolContainer" class="school-list"></div>
 
-  <input id="newId" placeholder="게스트 아이디">
-  <input id="newPw" placeholder="게스트 비밀번호">
-  <button onclick="addUser()">게스트 등록</button>
+        <div id="adminForm">
+            <div class="admin-header">
+                <h3>🛠️ 새로운 학교 정보 추가</h3>
+                <button class="pw-change-btn" onclick="changePassword()">🔑 비밀번호 변경</button>
+            </div>
+            <input type="text" id="addName" placeholder="학교 이름 (예: OO외고)">
+            <textarea id="addFeature" placeholder="학교 특징을 적어주세요" rows="3"></textarea>
+            <input type="text" id="addSchedule" placeholder="설명회 일정 (예: 2026년 5월 15일 14:00)">
+            <button class="submit-btn" onclick="addSchool()">추가하기</button>
+        </div>
+    </div>
 
-  <hr>
+    <script>
+        /* ================= 기능 구현 (JavaScript) ================= */
+        
+        // 관리자 비밀번호 변수 (초기값 설정)
+        let adminPassword = "admin123";
+        let isAdmin = false;
+        
+        const categories = {
+            "특목고": ["외고", "과학고", "국제고", "마이스터고", "체고/예고"],
+            "자율고": ["자사고", "자공고"],
+            "특성화고": ["공업", "농생명산업", "상업 정보", "수산 해운", "가사 실업", "예술"],
+            "일반고": ["중산고", "영종고", "공항고", "운남고"]
+        };
 
-  <h4>숙제 등록</h4>
-  <input id="taskA" placeholder="숙제">
-  <select id="subjectA">
-    <option>국어</option>
-    <option>수학</option>
-    <option>영어</option>
-    <option>과학</option>
-    <option>역사(사회)</option>
-    <option>기가</option>
-  </select>
+        let schoolData = {
+            "특목고_외고": [
+                { name: "미추홀외국어고등학교", feature: "다양한 외국어 심화 과정 운영, 해외 교류 활발", schedule: "2026년 9월 10일 대강당" }
+            ],
+            "일반고_중산고": [
+                { name: "중산고등학교", feature: "자기주도 학습실 완비, 진로 맞춤형 동아리 활성화", schedule: "2026년 10월 5일 온라인 진행" }
+            ]
+        };
 
-  <input type="date" id="dateA">
+        let currentMain = "특목고";
+        let currentSub = "외고";
 
-  <select id="shareA">
-    <option value="all">전체 공유</option>
-    <option value="private">개인</option>
-  </select>
+        function init() {
+            renderMainCategories();
+            renderSubCategories(currentMain);
+            renderSchools();
+        }
 
-  <button onclick="addTask(true)">추가</button>
+        function renderMainCategories() {
+            const container = document.getElementById("mainCategories");
+            container.innerHTML = "";
+            Object.keys(categories).forEach(main => {
+                const btn = document.createElement("button");
+                btn.innerText = main;
+                if(main === currentMain) btn.classList.add("active");
+                btn.onclick = () => {
+                    currentMain = main;
+                    currentSub = categories[main][0];
+                    renderMainCategories();
+                    renderSubCategories(main);
+                    renderSchools();
+                };
+                container.appendChild(btn);
+            });
+        }
 
-  <ul id="listA"></ul>
+        function renderSubCategories(main) {
+            const container = document.getElementById("subCategories");
+            container.innerHTML = "";
+            categories[main].forEach(sub => {
+                const btn = document.createElement("button");
+                btn.innerText = sub;
+                if(sub === currentSub) btn.classList.add("active");
+                btn.onclick = () => {
+                    currentSub = sub;
+                    renderSubCategories(main);
+                    renderSchools();
+                };
+                container.appendChild(btn);
+            });
+        }
 
-  <button onclick="logout()">로그아웃</button>
-</div>
+        function renderSchools() {
+            const container = document.getElementById("schoolContainer");
+            container.innerHTML = "";
+            const key = `${currentMain}_${currentSub}`;
+            const schools = schoolData[key] || [];
 
-<!-- 게스트 -->
-<div id="app" class="hidden">
-  <h3>숙제 기록</h3>
+            if (schools.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:#999; padding:20px;">등록된 학교 정보가 없습니다.</p>`;
+                return;
+            }
 
-  <input id="task" placeholder="숙제">
-  <select id="subject">
-    <option>국어</option>
-    <option>수학</option>
-    <option>영어</option>
-    <option>과학</option>
-    <option>역사(사회)</option>
-    <option>기가</option>
-  </select>
+            schools.forEach((school, index) => {
+                const card = document.createElement("div");
+                card.className = "school-card";
+                card.innerHTML = `
+                    <div class="badge">${currentMain} > ${currentSub}</div>
+                    <h3>${school.name}</h3>
+                    <p><strong>💡 특징:</strong> ${school.feature}</p>
+                    <p><strong>📅 설명회 일정:</strong> ${school.schedule}</p>
+                    ${isAdmin ? `<button style="background:#EF4444; color:white; padding:5px 10px; border-radius:4px; font-size:12px; margin-top:10px;" onclick="deleteSchool(${index})">삭제</button>` : ""}
+                `;
+                container.appendChild(card);
+            });
+        }
 
-  <input type="date" id="date">
+        // 로그인 토글 (비밀번호 변수 검사로 변경됨)
+        function toggleLogin() {
+            const btn = document.getElementById("loginBtn");
+            const form = document.getElementById("adminForm");
 
-  <select id="share">
-    <option value="all">전체 공유</option>
-    <option value="private">개인</option>
-  </select>
+            if (!isAdmin) {
+                const pw = prompt("관리자 비밀번호를 입력하세요");
+                if (pw === adminPassword) {
+                    isAdmin = true;
+                    btn.innerText = "관리자 로그아웃";
+                    btn.style.backgroundColor = "#10B981";
+                    form.style.display = "block";
+                    alert("관리자 모드로 전환되었습니다.");
+                } else if (pw !== null) {
+                    alert("비밀번호가 틀렸습니다.");
+                }
+            } else {
+                isAdmin = false;
+                btn.innerText = "관리자 로그인";
+                btn.style.backgroundColor = "#EF4444";
+                form.style.display = "none";
+            }
+            renderSchools();
+        }
 
-  <button onclick="addTask(false)">추가</button>
+        // 비밀번호 변경 기능 추가
+        function changePassword() {
+            const currentPw = prompt("현재 비밀번호를 입력해주세요:");
+            
+            // 취소 버튼을 누른 경우 종료
+            if (currentPw === null) return; 
+            
+            if (currentPw === adminPassword) {
+                const newPw = prompt("새로운 비밀번호를 입력해주세요:");
+                if (newPw && newPw.trim() !== "") {
+                    adminPassword = newPw.trim();
+                    alert("비밀번호가 성공적으로 변경되었습니다!");
+                } else {
+                    alert("유효한 비밀번호를 입력해야 합니다.");
+                }
+            } else {
+                alert("현재 비밀번호가 일치하지 않습니다.");
+            }
+        }
 
-  <ul id="list"></ul>
+        function addSchool() {
+            const name = document.getElementById("addName").value;
+            const feature = document.getElementById("addFeature").value;
+            const schedule = document.getElementById("addSchedule").value;
 
-  <button onclick="logout()">로그아웃</button>
-</div>
+            if(!name || !feature || !schedule) {
+                alert("모든 정보를 입력해주세요.");
+                return;
+            }
 
-</div>
+            const key = `${currentMain}_${currentSub}`;
+            if(!schoolData[key]) schoolData[key] = [];
+            
+            schoolData[key].push({ name, feature, schedule });
+            
+            document.getElementById("addName").value = "";
+            document.getElementById("addFeature").value = "";
+            document.getElementById("addSchedule").value = "";
 
-<script>
-let users = JSON.parse(localStorage.getItem("users")) || {};
-let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
-let adminData = JSON.parse(localStorage.getItem("adminData"));
-let currentUser = "";
+            renderSchools();
+        }
 
-// 화면 처리
-function show(id) {
-  document.querySelectorAll(".container > div").forEach(d => d.classList.add("hidden"));
-  document.getElementById(id).classList.remove("hidden");
-}
+        function deleteSchool(index) {
+            if(confirm("정말 이 학교 정보를 삭제하시겠습니까?")) {
+                const key = `${currentMain}_${currentSub}`;
+                schoolData[key].splice(index, 1);
+                renderSchools();
+            }
+        }
 
-// 초기
-if (!adminData) show("setup");
-else show("login");
-
-// 관리자 생성
-function setAdmin() {
-  const id = adminId.value;
-  const pw = adminPw.value;
-  if (!id || !pw) return alert("입력하세요");
-  localStorage.setItem("adminData", JSON.stringify({ id, pw }));
-  show("login");
-}
-
-// 로그인
-function login() {
-  const id = document.getElementById("id").value;
-  const pw = document.getElementById("pw").value;
-
-  if (adminData && id === adminData.id && pw === adminData.pw) {
-    currentUser = "admin";
-    show("adminPage");
-    render(true);
-  } else if (users[id] && users[id] === pw) {
-    currentUser = id;
-    show("app");
-    render(false);
-  } else {
-    alert("로그인 실패");
-  }
-}
-
-// 게스트 추가
-function addUser() {
-  const id = newId.value;
-  const pw = newPw.value;
-  if (!id || !pw) return alert("입력하세요");
-  users[id] = pw;
-  localStorage.setItem("users", JSON.stringify(users));
-  alert("등록 완료");
-}
-
-// 숙제 추가
-function addTask(isAdmin) {
-  const task = isAdmin ? taskA.value : task.value;
-  const subject = isAdmin ? subjectA.value : subject.value;
-  const date = isAdmin ? dateA.value : date.value;
-  const share = isAdmin ? shareA.value : share.value;
-
-  if (!task || !date) return alert("입력하세요");
-
-  tasks.push({
-    task,
-    subject,
-    date,
-    share,
-    user: currentUser
-  });
-
-  localStorage.setItem("tasks", JSON.stringify(tasks));
-  render(isAdmin);
-}
-
-// 출력
-function render(isAdmin) {
-  const list = isAdmin ? listA : list;
-  list.innerHTML = "";
-
-  tasks.forEach(t => {
-    if (t.share === "all" || t.user === currentUser || currentUser === "admin") {
-      const li = document.createElement("li");
-      li.innerHTML = `
-        [${t.subject}] ${t.task} (${t.date})
-        <div class="tag">${t.share === "all" ? "🌍 전체" : "🔒 개인"} / ${t.user}</div>
-      `;
-      list.appendChild(li);
-    }
-  });
-}
-
-// 로그아웃
-function logout() {
-  currentUser = "";
-  show("login");
-}
-
-// 🔥 엔터키 지원
-document.addEventListener("keydown", function(e) {
-  if (e.key === "Enter") {
-    const active = document.querySelector("div:not(.hidden)");
-
-    if (active.id === "setup") setAdmin();
-    else if (active.id === "login") login();
-    else if (active.id === "adminPage") addTask(true);
-    else if (active.id === "app") addTask(false);
-  }
-});
-</script>
-
+        init();
+    </script>
 </body>
-</html>Mg
+</html>
