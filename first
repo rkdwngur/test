@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>숙제 앱</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #f0f2f5;
+  max-width: 500px;
+  margin: 40px auto;
+}
+
+.container {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+input, button, select {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+button {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.hidden { display: none; }
+
+li {
+  list-style: none;
+  background: #f9f9f9;
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.tag {
+  font-size: 12px;
+  color: gray;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- 관리자 생성 -->
+<div id="setup">
+  <h3>관리자 생성</h3>
+  <input id="adminId" placeholder="아이디">
+  <input id="adminPw" type="password" placeholder="비밀번호">
+  <button onclick="setAdmin()">생성</button>
+</div>
+
+<!-- 로그인 -->
+<div id="login" class="hidden">
+  <h3>로그인</h3>
+  <input id="id" placeholder="아이디">
+  <input id="pw" type="password" placeholder="비밀번호">
+  <button onclick="login()">로그인</button>
+</div>
+
+<!-- 관리자 -->
+<div id="adminPage" class="hidden">
+  <h3>관리자 페이지</h3>
+
+  <input id="newId" placeholder="게스트 아이디">
+  <input id="newPw" placeholder="게스트 비밀번호">
+  <button onclick="addUser()">게스트 등록</button>
+
+  <hr>
+
+  <h4>숙제 등록</h4>
+  <input id="taskA" placeholder="숙제">
+  <select id="subjectA">
+    <option>국어</option>
+    <option>수학</option>
+    <option>영어</option>
+    <option>과학</option>
+    <option>역사(사회)</option>
+    <option>기가</option>
+  </select>
+
+  <input type="date" id="dateA">
+
+  <select id="shareA">
+    <option value="all">전체 공유</option>
+    <option value="private">개인</option>
+  </select>
+
+  <button onclick="addTask(true)">추가</button>
+
+  <ul id="listA"></ul>
+
+  <button onclick="logout()">로그아웃</button>
+</div>
+
+<!-- 게스트 -->
+<div id="app" class="hidden">
+  <h3>숙제 기록</h3>
+
+  <input id="task" placeholder="숙제">
+  <select id="subject">
+    <option>국어</option>
+    <option>수학</option>
+    <option>영어</option>
+    <option>과학</option>
+    <option>역사(사회)</option>
+    <option>기가</option>
+  </select>
+
+  <input type="date" id="date">
+
+  <select id="share">
+    <option value="all">전체 공유</option>
+    <option value="private">개인</option>
+  </select>
+
+  <button onclick="addTask(false)">추가</button>
+
+  <ul id="list"></ul>
+
+  <button onclick="logout()">로그아웃</button>
+</div>
+
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem("users")) || {};
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let adminData = JSON.parse(localStorage.getItem("adminData"));
+let currentUser = "";
+
+// 화면 처리
+function show(id) {
+  document.querySelectorAll(".container > div").forEach(d => d.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+
+// 초기
+if (!adminData) show("setup");
+else show("login");
+
+// 관리자 생성
+function setAdmin() {
+  const id = adminId.value;
+  const pw = adminPw.value;
+  if (!id || !pw) return alert("입력하세요");
+  localStorage.setItem("adminData", JSON.stringify({ id, pw }));
+  show("login");
+}
+
+// 로그인
+function login() {
+  const id = document.getElementById("id").value;
+  const pw = document.getElementById("pw").value;
+
+  if (adminData && id === adminData.id && pw === adminData.pw) {
+    currentUser = "admin";
+    show("adminPage");
+    render(true);
+  } else if (users[id] && users[id] === pw) {
+    currentUser = id;
+    show("app");
+    render(false);
+  } else {
+    alert("로그인 실패");
+  }
+}
+
+// 게스트 추가
+function addUser() {
+  const id = newId.value;
+  const pw = newPw.value;
+  if (!id || !pw) return alert("입력하세요");
+  users[id] = pw;
+  localStorage.setItem("users", JSON.stringify(users));
+  alert("등록 완료");
+}
+
+// 숙제 추가
+function addTask(isAdmin) {
+  const task = isAdmin ? taskA.value : task.value;
+  const subject = isAdmin ? subjectA.value : subject.value;
+  const date = isAdmin ? dateA.value : date.value;
+  const share = isAdmin ? shareA.value : share.value;
+
+  if (!task || !date) return alert("입력하세요");
+
+  tasks.push({
+    task,
+    subject,
+    date,
+    share,
+    user: currentUser
+  });
+
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  render(isAdmin);
+}
+
+// 출력
+function render(isAdmin) {
+  const list = isAdmin ? listA : list;
+  list.innerHTML = "";
+
+  tasks.forEach(t => {
+    if (t.share === "all" || t.user === currentUser || currentUser === "admin") {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        [${t.subject}] ${t.task} (${t.date})
+        <div class="tag">${t.share === "all" ? "🌍 전체" : "🔒 개인"} / ${t.user}</div>
+      `;
+      list.appendChild(li);
+    }
+  });
+}
+
+// 로그아웃
+function logout() {
+  currentUser = "";
+  show("login");
+}
+
+// 🔥 엔터키 지원
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    const active = document.querySelector("div:not(.hidden)");
+
+    if (active.id === "setup") setAdmin();
+    else if (active.id === "login") login();
+    else if (active.id === "adminPage") addTask(true);
+    else if (active.id === "app") addTask(false);
+  }
+});
+</script>
+
+</body>
+</html>Mg
